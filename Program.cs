@@ -1,13 +1,21 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using StyleStore.Areas.Identity.Data;
+using StyleStore.Models;
+using StyleStore.Repositories;
+using StyleStore.Repositories.Interfaces;
 var builder = WebApplication.CreateBuilder(args);
+
+
+
 var connectionString = builder.Configuration.GetConnectionString("StyleStoreIdentityDbContextConnection") ?? throw new InvalidOperationException("Connection string 'StyleStoreIdentityDbContextConnection' not found.");
 
 builder.Services.AddDbContext<StyleStoreIdentityDbContext>(
     options => options.UseNpgsql(connectionString));
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = false).AddEntityFrameworkStores<StyleStoreIdentityDbContext>();
+
+builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = false).AddEntityFrameworkStores<StyleStoreIdentityDbContext>();
 
 // Add services to the container.
 builder.Services.AddRazorPages();

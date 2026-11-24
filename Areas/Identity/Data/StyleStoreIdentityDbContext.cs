@@ -6,7 +6,7 @@ using StyleStore.Models;              //just namespace
 
 namespace StyleStore.Areas.Identity.Data;
 
-public class StyleStoreIdentityDbContext : IdentityDbContext<IdentityUser>
+public class StyleStoreIdentityDbContext : IdentityDbContext<ApplicationUser>
 {
     public DbSet<Category> Categories {get;set;} =null!;
     public DbSet<Product> Products { get; set; } = null!;

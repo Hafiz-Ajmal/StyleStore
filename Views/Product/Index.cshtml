@@ -134,6 +134,14 @@
             font-size: 12px;
         }
 
+        .details-image {
+            width: 100%;
+            max-height: 430px;
+            object-fit: contain;
+            background: #f4f3f0;
+            border-radius: 12px;
+        }
+
         @@media (max-width: 576px) {
             .catalog-container {
                 padding: 30px 15px;
@@ -154,93 +162,137 @@
 
     <main class="catalog-container">
 
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
+        <!-- PRODUCT LISTING -->
+        <div id="productsScreen">
 
-            <div>
-                <h1 class="catalog-heading">Discover Our Collection</h1>
-                <p class="catalog-subtitle">
-                    Explore quality clothing for every member of your family.
-                </p>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
+
+                <div>
+                    <h1 class="catalog-heading">Discover Our Collection</h1>
+                    <p class="catalog-subtitle">
+                        Explore quality clothing for every member of your family.
+                    </p>
+                </div>
+
+                <a href="/Customer/Index" class="home-link">
+                    ← Back to Home
+                </a>
+
             </div>
 
-            <a href="/Customer/Index" class="home-link">
-                ← Back to Home
-            </a>
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <h4>No products available</h4>
+                    <p class="text-muted">Please check back later.</p>
+                </div>
+            }
+            else
+            {
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+
+                    @foreach (var product in Model)
+                    {
+                        <div class="col">
+                            <article class="product-card">
+
+                                <div class="product-image-box">
+                                    @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                                    {
+                                        <img src="@product.ImageUrl"
+                                             alt="@product.Name"
+                                             class="product-image"
+                                             loading="lazy">
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            Image unavailable
+                                        </span>
+                                    }
+                                </div>
+
+                                <div class="product-info">
+
+                                    <span class="category-label">
+                                        @product.Category?.Name
+                                    </span>
+
+                                    <h2 class="product-name">
+                                        @product.Name
+                                    </h2>
+
+                                    <p class="product-description">
+                                        @product.Description
+                                    </p>
+
+                                    <div class="product-footer">
+                                        <span class="product-price">
+                                            Rs. @product.Price.ToString("N0")
+                                        </span>
+
+                                        <span class="product-number">
+                                            Product #@product.Id
+                                        </span>
+                                    </div>
+
+                                    <button type="button"
+                                            class="btn btn-dark detailbtn mt-3"
+                                            data-product-id="@product.Id">
+                                        View Details
+                                    </button>
+
+                                </div>
+                            </article>
+                        </div>
+                    }
+
+                </div>
+            }
 
         </div>
 
-        @if (!Model.Any())
-        {
-            <div class="text-center py-5">
-                <h4>No products available</h4>
-                <p class="text-muted">Please check back later.</p>
-            </div>
-        }
-        else
-        {
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        <!-- PRODUCT DETAILS -->
+        <div id="detailsScreen" style="display:none;">
 
-                @foreach (var product in Model)
-                {
-                    <div class="col">
+            <button type="button"
+                    id="backButton"
+                    class="btn btn-outline-secondary mb-4">
+                ← Back to Products
+            </button>
 
-                        <article class="product-card">
+            <div class="card border-0 shadow-sm p-3 p-md-4">
 
-                            <div class="product-image-box">
+                <div class="row g-4 align-items-center">
 
-                                @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
-                                {
-                                    <img src="@product.ImageUrl"
-                                         alt="@product.Name"
-                                         class="product-image"
-                                         loading="lazy">
-                                }
-                                else
-                                {
-                                    <span class="text-muted">
-                                        Image unavailable
-                                    </span>
-                                }
+                    <div class="col-md-6">
+                        <img id="detailImage"
+                             class="details-image"
+                             alt="Product image">
+                    </div>
 
-                            </div>
+                    <div class="col-md-6">
 
-                            <div class="product-info">
+                        <span id="detailCategory" class="category-label"></span>
 
-                                <span class="category-label">
-                                    @product.Category.Name
-                                </span>
+                        <h1 id="detailName" class="fw-bold mt-3"></h1>
 
-                                <h2 class="product-name">
-                                    @product.Name
-                                </h2>
+                        <p id="detailDescription" class="text-secondary mt-3"></p>
 
-                                <p class="product-description">
-                                    @product.Description
-                                </p>
-
-                                <div class="product-footer">
-
-                                    <span class="product-price">
-                                        Rs. @product.Price.ToString("N0")
-                                    </span>
-
-                                    <span class="product-number">
-                                        Product #@product.Id
-                                    </span>
-
-                                </div>
-
-                            </div>
-
-                        </article>
+                        <h3 id="detailPrice" class="fw-bold mt-4"></h3>
 
                     </div>
-                }
+
+                </div>
 
             </div>
-        }
+
+        </div>
 
     </main>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="/js/product-detail.js"></script>
 
 </body>
 </html>
