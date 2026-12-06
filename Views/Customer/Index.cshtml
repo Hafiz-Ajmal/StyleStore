@@ -1,7 +1,7 @@
 
 @model IEnumerable<StyleStore.Models.Category>
 @{
-    Layout = null;
+    Layout = "/Pages/Shared/_Layout.cshtml";
 }
 
 <!DOCTYPE html>
@@ -61,65 +61,7 @@
 
 <body>
 
-    <!-- NAVBAR -->
-    <nav class="navbar navbar-expand-lg bg-white shadow-sm">
-        <div class="container">
 
-            <a class="navbar-brand brand" href="/Customer/Index">
-                StyleStore<span class="text-warning">.</span>
-            </a>
-
-            <button class="navbar-toggler" type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#navbarItems">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navbarItems">
-
-                <ul class="navbar-nav mx-auto">
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="/Customer/Index">Home</a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="/Home/About">About</a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="/Product/Index">Shop</a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="/Home/Contact">Contact</a>
-                    </li>
-
-                </ul>
-
-                <div class="d-flex gap-4 justify-content-center">
-
-                    <a href="/Home/Search" class="text-dark">
-                        <i class="bi bi-search fs-5"></i>
-                    </a>
-
-                    <a href="/Home/Profile" class="text-dark">
-                        <i class="bi bi-person fs-5"></i>
-                    </a>
-
-                    <a href="/Home/Wishlist" class="text-dark">
-                        <i class="bi bi-heart fs-5"></i>
-                    </a>
-
-                    <a href="/Cart/Index" class="text-dark">
-                        <i class="bi bi-bag fs-5"></i>
-                    </a>
-
-                </div>
-                @await Html.PartialAsync("~/Pages/Shared/_LoginPartial.cshtml")
-            </div>
-        </div>
-    </nav>
 
 
     <!-- HERO SECTION -->
@@ -177,10 +119,10 @@
         <div class="row g-4">
 
             <!-- Categories -->
-           
+
             @foreach(var e in @Model)
             {
-                  
+
                      <div class="col-12 col-md-4">
                           <a href="/Product/Index?category=@e.Name">
                       <img src="@e.ImageUrl"
@@ -188,22 +130,22 @@
                          alt="@e.Name ">
                       </a>
                        <h5 class="text-center mt-3 fw-bold">
-                        @e.Name 
+                        @e.Name
                   </h5>
 
                   </div>
 
-                   
-                     
-                     
+
+
+
                 }
-              
 
-               
-            
 
-         
-            
+
+
+
+
+
 
         </div>
     </div>

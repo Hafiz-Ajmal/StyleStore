@@ -8,7 +8,7 @@ namespace StyleStore.Areas.Identity.Data;
 
 public class StyleStoreIdentityDbContext : IdentityDbContext<ApplicationUser>
 {
-    public DbSet<Category> Categories {get;set;} =null!;
+    public DbSet<Category> Categories { get; set; } = null!;
     public DbSet<Product> Products { get; set; } = null!;
     public StyleStoreIdentityDbContext(DbContextOptions<StyleStoreIdentityDbContext> options)
         : base(options)

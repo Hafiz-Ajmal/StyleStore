@@ -1,0 +1,15 @@
+@model List<StyleStore.Models.Category>
+
+<div class="category-list d-flex align-items-center gap-4 me-4">
+    @foreach (var category in Model)
+    {
+        <a href="@Url.Action("Index", "Product",
+                     new { category = category.Name })"
+           class="text-decoration-none text-dark">
+
+            <i class="bi bi-tag-fill me-1"></i>
+            @category.Name
+
+        </a>
+    }
+</div>

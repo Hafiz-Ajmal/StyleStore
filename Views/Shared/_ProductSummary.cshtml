@@ -1,0 +1,70 @@
+@model StyleStore.Models.Product
+
+<div class="col">
+    <article class="product-card">
+
+        <div class="product-image-box">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl"
+                     alt="@Model.Name"
+                     class="product-image"
+                     loading="lazy">
+            }
+            else
+            {
+                <span class="text-muted">
+                    Image unavailable
+                </span>
+            }
+        </div>
+
+        <div class="product-info">
+
+            <span class="category-label">
+                @Model.Category?.Name
+            </span>
+
+            <h2 class="product-name">
+                @Model.Name
+            </h2>
+
+            <p class="product-description">
+                @Model.Description
+            </p>
+
+            <div class="product-footer">
+                <span class="product-price">
+                    Rs. @Model.Price.ToString("N0")
+                </span>
+
+                <span class="product-number">
+                    Product #@Model.Id
+                </span>
+            </div>
+
+            <button type="button"
+                    class="btn btn-dark detailbtn mt-3"
+                    data-product-id="@Model.Id">
+                View Details
+            </button>
+
+            <hr />
+
+            <form asp-controller="Cart"
+                  asp-action="Add"
+                  method="post">
+
+                <input type="hidden"
+                       name="productId"
+                       value="@Model.Id" />
+
+                <button type="submit" class="btn btn-primary">
+                    Add to Cart
+                </button>
+
+            </form>
+
+        </div>
+    </article>
+</div>
