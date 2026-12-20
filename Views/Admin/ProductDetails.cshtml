@@ -1,0 +1,16 @@
+@model StyleStore.ViewModels.AdminProductDetailsViewModel
+@{ ViewData["Title"] = "Product details"; var product = Model.Product; }
+<div class="container py-5" style="max-width: 960px">
+    <a asp-action="Products" class="text-decoration-none">&larr; Back to products</a>
+    @if (TempData["AdminError"] is string error) { <div class="alert alert-danger mt-3">@error</div> }
+    <div class="row g-4 align-items-start mt-2">
+        <div class="col-md-5">@if (!string.IsNullOrWhiteSpace(product.ImageUrl)) { <img src="@product.ImageUrl" class="img-fluid rounded bg-light" alt="@product.Name" onerror="this.onerror=null;this.src='/Images/transparent.png';" /> } else { <div class="p-5 bg-light text-center rounded">No image</div> }</div>
+        <div class="col-md-7"><p class="text-muted mb-1">@product.Category.Name · Product #@product.Id</p><h1 class="fw-bold">@product.Name</h1><p class="fs-4">Rs. @product.Price.ToString("N0")</p><p>@product.Description</p><p><strong>Stock:</strong> @product.StockQuantity</p><p><strong>Status:</strong> @(product.IsActive ? "Active" : "Inactive")</p>
+            <div class="d-flex flex-wrap gap-2"><a asp-action="EditProduct" asp-route-id="@product.Id" class="btn btn-dark">Edit product / stock</a>
+                @if (Model.HasOrderHistory || Model.CartReferences > 0) { <button class="btn btn-outline-danger" type="button" disabled title="Referenced products cannot be deleted">Delete protected</button> }
+                else { <form asp-action="DeleteProduct" asp-route-id="@product.Id" method="post" onsubmit="return confirm('Permanently delete this unreferenced product?');"><button class="btn btn-outline-danger" type="submit">Delete product</button></form> }
+            </div>
+            <p class="small text-muted mt-3">Order history: @(Model.HasOrderHistory ? "present; deletion disabled" : "none") · Cart references: @Model.CartReferences</p>
+        </div>
+    </div>
+</div>

@@ -56,7 +56,16 @@
                         </li>
                         @if (User.IsInRole("Admin"))
                         {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a></li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Admin</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index">Dashboard</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Products">Products &amp; inventory</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Categories">Categories</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Orders">Orders</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Users">Customers</a></li>
+                                </ul>
+                            </li>
                         }
 
                     </ul>

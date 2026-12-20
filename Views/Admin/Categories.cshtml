@@ -1,15 +1,16 @@
-@model IEnumerable<StyleStore.Models.Category>
+@model IEnumerable<StyleStore.ViewModels.AdminCategoryRowViewModel>
 @{ ViewData["Title"] = "Category management"; }
 <div class="container py-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <div><h1 class="fw-bold">Categories</h1><p class="text-muted mb-0">Inactive categories stay assigned to their products but are hidden from customers.</p></div>
+        <div><p class="text-uppercase small text-muted fw-semibold mb-1">Admin · Catalog</p><h1 class="fw-bold mb-1">Categories</h1><p class="text-muted mb-0">Deactivation preserves product assignments and hides those products from customers.</p></div>
         <a asp-action="CreateCategory" class="btn btn-dark">Add category</a>
     </div>
+    <form asp-action="Categories" method="get" class="row g-2 mb-4"><div class="col-sm-7 col-lg-5"><label for="categorySearch" class="visually-hidden">Search categories</label><input id="categorySearch" name="search" value="@Context.Request.Query["search"]" class="form-control" placeholder="Search category names" /></div><div class="col-auto"><button class="btn btn-outline-dark" type="submit">Search</button><a asp-action="Categories" class="btn btn-link">Clear</a></div></form>
     <div class="table-responsive bg-white rounded shadow-sm">
-        <table class="table align-middle mb-0"><thead><tr><th>Name</th><th>Description</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+        <table class="table align-middle mb-0"><thead><tr><th>Name</th><th>Description</th><th>Products assigned</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
         @foreach (var category in Model)
         {
-            <tr><td>@category.Name</td><td>@category.Description</td><td>@(category.IsActive ? "Active" : "Inactive")</td><td class="text-end text-nowrap">
+            <tr><td>@category.Name</td><td>@category.Description</td><td>@category.ProductCount</td><td><span class="badge @(category.IsActive ? "text-bg-success" : "text-bg-secondary")">@(category.IsActive ? "Active" : "Inactive")</span></td><td class="text-end text-nowrap">
                 <a asp-action="EditCategory" asp-route-id="@category.Id" class="btn btn-sm btn-outline-dark">Edit</a>
                 <form asp-action="ToggleCategory" asp-route-id="@category.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-secondary" type="submit">@(category.IsActive ? "Deactivate" : "Activate")</button></form>
             </td></tr>

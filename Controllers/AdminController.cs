@@ -36,14 +36,75 @@ public class AdminController : Controller
         return View(dashboard);
     }
 
-    public async Task<IActionResult> Products()
+    public async Task<IActionResult> Products(string? search, bool? active, int page = 1)
     {
-        return View(await _context.Products.Include(p => p.Category).OrderBy(p => p.Name).ToListAsync());
+        var query = _context.Products.AsNoTracking().Include(product => product.Category).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim();
+            query = query.Where(product => EF.Functions.ILike(product.Name, $"%{search}%") ||
+                (product.Description != null && EF.Functions.ILike(product.Description, $"%{search}%")));
+        }
+        if (active.HasValue) query = query.Where(product => product.IsActive == active.Value);
+        var total = await query.CountAsync();
+        const int pageSize = 20;
+        var pageCount = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Clamp(page, 1, pageCount);
+        var products = await query.OrderBy(product => product.Name).ThenBy(product => product.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return View(new AdminProductListViewModel { Products = products, Search = search, Active = active, Page = page, PageCount = pageCount, TotalProducts = total });
     }
 
-    public async Task<IActionResult> Categories()
+    [HttpGet]
+    public async Task<IActionResult> ProductDetails(int id)
     {
-        return View(await _context.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync());
+        var product = await _context.Products.AsNoTracking().Include(item => item.Category).SingleOrDefaultAsync(item => item.Id == id);
+        if (product == null) return NotFound();
+        var hasOrderHistory = await _context.OrderLines.AnyAsync(line => line.ProductId == id);
+        var cartReferences = await _context.UserCartItems.CountAsync(item => item.ProductId == id);
+        return View(new AdminProductDetailsViewModel { Product = product, HasOrderHistory = hasOrderHistory, CartReferences = cartReferences });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteProduct(int id)
+    {
+        var product = await _context.Products.FindAsync(id);
+        if (product == null) return NotFound();
+
+        if (await _context.OrderLines.AnyAsync(line => line.ProductId == id))
+        {
+            TempData["AdminError"] = "This product has order history and cannot be deleted. Deactivate it instead.";
+            return RedirectToAction(nameof(ProductDetails), new { id });
+        }
+        if (await _context.UserCartItems.AnyAsync(item => item.ProductId == id))
+        {
+            TempData["AdminError"] = "This product is in a customer's cart and cannot be deleted. Deactivate it instead.";
+            return RedirectToAction(nameof(ProductDetails), new { id });
+        }
+
+        _context.Products.Remove(product);
+        await _context.SaveChangesAsync();
+        TempData["AdminMessage"] = "Product deleted.";
+        return RedirectToAction(nameof(Products));
+    }
+
+    public async Task<IActionResult> Categories(string? search)
+    {
+        var query = _context.Categories.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim();
+            query = query.Where(category => EF.Functions.ILike(category.Name, $"%{search}%"));
+        }
+        var categories = await query.OrderBy(category => category.Name).Select(category => new AdminCategoryRowViewModel
+        {
+            Id = category.Id,
+            Name = category.Name,
+            Description = category.Description,
+            IsActive = category.IsActive,
+            ProductCount = _context.Products.Count(product => product.CategoryId == category.Id)
+        }).ToListAsync();
+        return View(categories);
     }
 
     public async Task<IActionResult> Orders()
@@ -51,19 +112,25 @@ public class AdminController : Controller
         return View(await _context.Orders.AsNoTracking().Include(order => order.User).OrderByDescending(order => order.CreatedAtUtc).ToListAsync());
     }
 
-    public async Task<IActionResult> Users()
+    [HttpGet]
+    public async Task<IActionResult> Users(string? search = null)
     {
         var customerRoleId = await _context.Roles.Where(role => role.Name == "Customer").Select(role => role.Id).SingleOrDefaultAsync();
         var customerIds = await _context.UserRoles.Where(userRole => userRole.RoleId == customerRoleId).Select(userRole => userRole.UserId).ToListAsync();
-        var customers = await _context.Users.AsNoTracking().Where(user => customerIds.Contains(user.Id))
-            .OrderBy(user => user.Email).Select(user => new CustomerAdminRowViewModel
+        var query = _context.Users.AsNoTracking().Where(user => customerIds.Contains(user.Id));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim();
+            query = query.Where(user => EF.Functions.ILike(user.Email ?? "", $"%{search}%") || EF.Functions.ILike(user.FullName, $"%{search}%"));
+        }
+        var customers = await query.OrderBy(user => user.Email).Select(user => new CustomerAdminRowViewModel
             {
                 FullName = user.FullName,
                 Email = user.Email ?? string.Empty,
                 PhoneNumber = user.PhoneNumber,
                 EmailConfirmed = user.EmailConfirmed
             }).ToListAsync();
-        return View(customers);
+        return View(new CustomerManagementViewModel { Customers = customers, Search = search });
     }
 
     public async Task<IActionResult> Messages()
@@ -106,6 +173,8 @@ public class AdminController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateCategory(CategoryFormViewModel model)
     {
+        if (!string.IsNullOrWhiteSpace(model.Name) && await _context.Categories.AnyAsync(category => EF.Functions.ILike(category.Name, model.Name.Trim())))
+            ModelState.AddModelError(nameof(model.Name), "A category with this name already exists.");
         if (ModelState.IsValid)
         {
             _context.Categories.Add(new Category { Name = model.Name.Trim(), Description = model.Description?.Trim(), ImageUrl = model.ImageUrl, IsActive = model.IsActive });
@@ -130,6 +199,8 @@ public class AdminController : Controller
         if (id != model.Id) return BadRequest();
         var category = await _context.Categories.FindAsync(id);
         if (category == null) return NotFound();
+        if (!string.IsNullOrWhiteSpace(model.Name) && await _context.Categories.AnyAsync(existing => existing.Id != id && EF.Functions.ILike(existing.Name, model.Name.Trim())))
+            ModelState.AddModelError(nameof(model.Name), "A category with this name already exists.");
         if (!ModelState.IsValid) return View("CategoryForm", model);
         category.Name = model.Name.Trim();
         category.Description = model.Description?.Trim();

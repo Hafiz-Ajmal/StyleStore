@@ -71,7 +71,7 @@ public class CartController : Controller
             .SingleOrDefaultAsync();
 
         if (availableStock == null || availableStock.Value <= 0)
-            return NotFound();
+            return Conflict("This product is out of stock and cannot be added to your cart.");
 
         if (IsLoggedIn)
         {
@@ -92,6 +92,10 @@ public class CartController : Controller
                     ProductId = productId,
                     Quantity = 1
                 });
+            }
+            else if (item.Quantity >= availableStock.Value)
+            {
+                return Conflict($"Only {availableStock.Value} unit(s) are available. Your cart already contains that quantity.");
             }
             else if (item.Quantity < CartQuantityRules.MaximumQuantity)
             {
@@ -114,6 +118,10 @@ public class CartController : Controller
                     ProductId = productId,
                     Quantity = 1
                 });
+            }
+            else if (item.Quantity >= availableStock.Value)
+            {
+                return Conflict($"Only {availableStock.Value} unit(s) are available. Your cart already contains that quantity.");
             }
             else if (item.Quantity < CartQuantityRules.MaximumQuantity)
             {
@@ -143,7 +151,8 @@ public class CartController : Controller
             .Select(product => (int?)product.StockQuantity)
             .SingleOrDefaultAsync();
         if (availableStock == null) return NotFound();
-        if (quantity > availableStock.Value) return BadRequest("Requested quantity exceeds available stock.");
+        if (quantity > availableStock.Value)
+            return Conflict($"Only {availableStock.Value} unit(s) are available. Reduce the quantity and try again.");
 
         if (IsLoggedIn)
         {

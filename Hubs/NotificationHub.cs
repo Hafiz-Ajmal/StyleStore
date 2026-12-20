@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace StyleStore.Hubs;
 
-[Authorize]
+[Authorize(Policy = "AdminPortalAccess")]
 public class NotificationHub : Hub
 {
     public override async Task OnConnectedAsync()
