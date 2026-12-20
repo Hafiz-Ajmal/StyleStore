@@ -36,7 +36,7 @@ public class AdminController : Controller
         return View(dashboard);
     }
 
-    public async Task<IActionResult> Products(string? search, bool? active, int page = 1)
+    public async Task<IActionResult> Products(string? search, int? categoryId, bool? active, int page = 1)
     {
         var query = _context.Products.AsNoTracking().Include(product => product.Category).AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
@@ -46,13 +46,25 @@ public class AdminController : Controller
                 (product.Description != null && EF.Functions.ILike(product.Description, $"%{search}%")));
         }
         if (active.HasValue) query = query.Where(product => product.IsActive == active.Value);
+        if (categoryId is > 0) query = query.Where(product => product.CategoryId == categoryId.Value);
         var total = await query.CountAsync();
         const int pageSize = 20;
         var pageCount = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
         page = Math.Clamp(page, 1, pageCount);
         var products = await query.OrderBy(product => product.Name).ThenBy(product => product.Id)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return View(new AdminProductListViewModel { Products = products, Search = search, Active = active, Page = page, PageCount = pageCount, TotalProducts = total });
+        var categories = await _context.Categories.AsNoTracking().OrderBy(category => category.Name).ToListAsync();
+        return View(new AdminProductListViewModel
+        {
+            Products = products,
+            Categories = categories,
+            CategoryId = categoryId,
+            Search = search,
+            Active = active,
+            Page = page,
+            PageCount = pageCount,
+            TotalProducts = total
+        });
     }
 
     [HttpGet]
@@ -225,7 +237,7 @@ public class AdminController : Controller
     [HttpGet]
     public async Task<IActionResult> CreateProduct()
     {
-        return View("ProductForm", await BuildProductFormAsync(new ProductFormViewModel()));
+        return View("ProductForm", await BuildProductFormAsync(new ProductFormViewModel(), includeInactiveCategories: false));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -235,7 +247,7 @@ public class AdminController : Controller
             ModelState.AddModelError(nameof(model.CategoryId), "Select an active category.");
 
         if (!ModelState.IsValid)
-            return View("ProductForm", await BuildProductFormAsync(model));
+            return View("ProductForm", await BuildProductFormAsync(model, includeInactiveCategories: false));
 
         _context.Products.Add(new Product
         {
@@ -243,6 +255,7 @@ public class AdminController : Controller
             ImageUrl = model.ImageUrl, CategoryId = model.CategoryId, IsActive = model.IsActive
         });
         await _context.SaveChangesAsync();
+        TempData["AdminMessage"] = "Product created and added to the catalogue.";
         return RedirectToAction(nameof(Products));
     }
 
@@ -256,7 +269,7 @@ public class AdminController : Controller
             Id = product.Id, Name = product.Name, Description = product.Description,
             Price = product.Price, StockQuantity = product.StockQuantity, ImageUrl = product.ImageUrl, CategoryId = product.CategoryId, IsActive = product.IsActive
         };
-        return View("ProductForm", await BuildProductFormAsync(model));
+        return View("ProductForm", await BuildProductFormAsync(model, includeInactiveCategories: true));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -265,11 +278,12 @@ public class AdminController : Controller
         if (id != model.Id) return BadRequest();
         var product = await _context.Products.FindAsync(id);
         if (product == null) return NotFound();
-        if (!await _context.Categories.AnyAsync(c => c.Id == model.CategoryId))
-            ModelState.AddModelError(nameof(model.CategoryId), "Select a valid category.");
+        var selectedCategory = await _context.Categories.AsNoTracking().SingleOrDefaultAsync(c => c.Id == model.CategoryId);
+        if (selectedCategory == null || (!selectedCategory.IsActive && selectedCategory.Id != product.CategoryId))
+            ModelState.AddModelError(nameof(model.CategoryId), "Choose an active category. An existing inactive category can remain assigned to this product.");
 
         if (!ModelState.IsValid)
-            return View("ProductForm", await BuildProductFormAsync(model));
+            return View("ProductForm", await BuildProductFormAsync(model, includeInactiveCategories: true));
 
         product.Name = model.Name.Trim();
         product.Description = model.Description?.Trim();
@@ -279,6 +293,7 @@ public class AdminController : Controller
         product.CategoryId = model.CategoryId;
         product.IsActive = model.IsActive;
         await _context.SaveChangesAsync();
+        TempData["AdminMessage"] = "Product details and inventory updated.";
         return RedirectToAction(nameof(Products));
     }
 
@@ -289,12 +304,15 @@ public class AdminController : Controller
         if (product == null) return NotFound();
         product.IsActive = !product.IsActive;
         await _context.SaveChangesAsync();
+        TempData["AdminMessage"] = product.IsActive ? "Product activated." : "Product deactivated.";
         return RedirectToAction(nameof(Products));
     }
 
-    private async Task<ProductFormViewModel> BuildProductFormAsync(ProductFormViewModel model)
+    private async Task<ProductFormViewModel> BuildProductFormAsync(ProductFormViewModel model, bool includeInactiveCategories)
     {
-        model.Categories = await _context.Categories.AsNoTracking().OrderBy(c => c.Name)
+        var query = _context.Categories.AsNoTracking();
+        if (!includeInactiveCategories) query = query.Where(category => category.IsActive);
+        model.Categories = await query.OrderBy(c => c.Name)
             .Select(c => new SelectListItem(c.Name + (c.IsActive ? "" : " (inactive)"), c.Id.ToString()))
             .ToListAsync();
         return model;

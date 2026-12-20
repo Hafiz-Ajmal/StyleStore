@@ -1,8 +1,12 @@
 @model StyleStore.ViewModels.ProductFormViewModel
-@{ ViewData["Title"] = Model.Id.HasValue ? "Edit product" : "Add product"; }
+@{ ViewData["Title"] = Model.Id.HasValue ? "Edit product" : "Add New Product"; }
 <div class="container py-5" style="max-width: 760px">
     <a asp-action="Products" class="text-decoration-none">&larr; Back to products</a>
     <h1 class="fw-bold mt-3">@ViewData["Title"]</h1>
+    @if (!Model.Id.HasValue && !Model.Categories.Any())
+    {
+        <div class="alert alert-warning">Create or activate a category before adding a product. <a asp-action="Categories">Manage categories</a>.</div>
+    }
     <form asp-action="@(Model.Id.HasValue ? "EditProduct" : "CreateProduct")" asp-route-id="@Model.Id" method="post" class="mt-4">
         <input asp-for="Id" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
@@ -13,9 +17,9 @@
             <div class="col-md-6"><label asp-for="CategoryId" class="form-label">Category</label><select asp-for="CategoryId" asp-items="Model.Categories" class="form-select"><option value="">Choose category</option></select><span asp-validation-for="CategoryId" class="text-danger"></span></div>
         </div>
         <div class="mt-3"><label asp-for="StockQuantity" class="form-label"></label><input asp-for="StockQuantity" class="form-control" type="number" min="0" /><span asp-validation-for="StockQuantity" class="text-danger"></span></div>
-        <div class="mt-3"><label asp-for="ImageUrl" class="form-label">Image URL</label><input asp-for="ImageUrl" class="form-control" /><span asp-validation-for="ImageUrl" class="text-danger"></span></div>
+        <div class="mt-3"><label asp-for="ImageUrl" class="form-label">Product image URL (optional)</label><input asp-for="ImageUrl" class="form-control" placeholder="https://…" /><div class="form-text">Products currently store an image URL. Use a publicly reachable image address.</div><span asp-validation-for="ImageUrl" class="text-danger"></span></div>
         <div class="form-check mt-3"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active in storefront</label></div>
-        <button type="submit" class="btn btn-dark mt-4">Save product</button>
+        <button type="submit" class="btn btn-dark mt-4">@(Model.Id.HasValue ? "Save changes" : "Create product")</button>
     </form>
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }
