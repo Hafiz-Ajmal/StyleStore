@@ -117,8 +117,8 @@ namespace StyleStore.Areas.Identity.Pages.Account
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
             if (ModelState.IsValid)
             {
-               var user = CreateUser();
-               user.FullName = Input.FullName;
+                var user = CreateUser();
+                user.FullName = Input.FullName;
 
                 await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
                 await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
@@ -127,6 +127,22 @@ namespace StyleStore.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User created a new account with password.");
+
+                    // Assign Customer role to newly registered user
+                    var roleResult = await _userManager.AddToRoleAsync(user, "Customer");
+
+                    if (!roleResult.Succeeded)
+                    {
+                        // Remove account if role assignment fails
+                        await _userManager.DeleteAsync(user);
+
+                        foreach (var error in roleResult.Errors)
+                        {
+                            ModelState.AddModelError(string.Empty, error.Description);
+                        }
+
+                        return Page();
+                    }
 
                     var userId = await _userManager.GetUserIdAsync(user);
                     var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);

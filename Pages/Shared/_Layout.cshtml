@@ -12,94 +12,140 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 
-<body>
+<body class="d-flex flex-column min-vh-100">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
+        <nav class="navbar navbar-expand-xxl navbar-light bg-white border-bottom shadow-sm">
+
+            <div class="container-fluid px-4">
+
+                <!-- Brand -->
                 <a class="navbar-brand" asp-controller="Customer" asp-action="Index">
                     StyleStore
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+
+                <!-- Mobile menu -->
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#styleStoreNavbar" aria-controls="styleStoreNavbar" aria-expanded="false"
+                        aria-label="Toggle navigation">
+
                     <span class="navbar-toggler-icon"></span>
+
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <div class="collapse navbar-collapse" id="styleStoreNavbar">
+
+                    <!-- Main navigation -->
+                    <ul class="navbar-nav main-nav">
 
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Customer" asp-action="Index">
+                            <a class="nav-link" asp-controller="Customer" asp-action="Index">
                                 Home
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Customer" asp-action="About">
+                            <a class="nav-link" asp-controller="Customer" asp-action="About">
                                 About
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Customer" asp-action="Contact">
+                            <a class="nav-link" asp-controller="Customer" asp-action="Contact">
                                 Contact
                             </a>
                         </li>
 
                     </ul>
-                    @await Component.InvokeAsync("Category")
 
-                    <form asp-controller="Product" asp-action="Index" method="get" class="d-flex align-items-center">
+                    <!-- Right-side navigation -->
+                    <div class="navbar-tools">
 
-                        <input type="search" name="search" class="form-control" placeholder="Search products..."
-                               aria-label="Search products">
+                        <!-- Categories -->
+                        <div class="category-nav">
+                            @await Component.InvokeAsync("Category")
+                        </div>
 
-                        <button type="submit" class="btn btn-outline-dark ms-2" aria-label="Search">
+                        <!-- Search -->
+                        <form asp-controller="Product" asp-action="Index" method="get" class="navbar-search">
 
-                            <i class="bi bi-search"></i>
+                            <input type="search" name="search" class="form-control" placeholder="Search products...">
 
-                        </button>
+                            <button type="submit" class="btn btn-outline-dark">
 
-                    </form>
-                    <a asp-controller="Customer" asp-action="Profile" class="nav-link text-dark" title="My Profile">
+                                <i class="bi bi-search"></i>
 
-                        <i class="bi bi-person fs-4"></i>
+                            </button>
 
-                    </a>
+                        </form>
 
-                    <div class="notification-wrapper">
+                        <!-- Profile -->
+                        <a asp-controller="Customer" asp-action="Profile" class="nav-icon" title="My Profile">
 
-                        <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications"
-                                aria-expanded="false">
+                            <i class="bi bi-person"></i>
 
-                            <i class="bi bi-bell"></i>
+                        </a>
 
-                            <span id="notificationBadge" hidden>0</span>
-                        </button>
+                        <!-- Cart -->
+                        <a asp-controller="Cart" asp-action="Index" class="nav-icon cart-icon" title="Shopping Cart">
 
-                        <div id="notificationPanel" class="notification-panel" hidden>
+                            <i class="bi bi-bag"></i>
 
-                            <div class="notification-header">
-                                <strong>Notifications</strong>
+                            <span id="cartCountBadge" class="badge bg-danger rounded-pill" hidden>
+                                0
+                            </span>
 
-                                <button type="button" id="clearNotifications">
-                                    Clear all
-                                </button>
+                        </a>
+
+                        <!-- Notifications -->
+                        <div class="notification-wrapper">
+
+                            <button type="button" id="notificationBell" class="notification-bell"
+                                    aria-label="Notifications" aria-expanded="false">
+
+                                <i class="bi bi-bell"></i>
+
+                                <span id="notificationBadge" hidden>0</span>
+
+                            </button>
+
+                            <div id="notificationPanel" hidden>
+
+                                <div class="notification-header">
+
+                                    <strong>Notifications</strong>
+
+                                    <button type="button" id="clearNotifications">
+                                        Clear all
+                                    </button>
+
+                                </div>
+
+                                <ul id="notificationList">
+
+                                    <li class="notification-empty">
+                                        No notifications yet.
+                                    </li>
+
+                                </ul>
+
                             </div>
 
-                            <ul id="notificationList">
-                                <li class="notification-empty">
-                                    No notifications yet.
-                                </li>
-                            </ul>
-
                         </div>
+
+                        <!-- Login / Logout -->
+                        <partial name="_LoginPartial" />
+
                     </div>
+
                 </div>
+
             </div>
+
         </nav>
 
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+    <div class="container flex-grow-1">
+        <main role="main" class="pb-4">
             @RenderBody()
         </main>
     </div>
@@ -109,7 +155,9 @@
             &copy; 2026 - StyleStore - <a asp-area="" asp-page="/Privacy">Privacy</a>
         </div>
     </footer>
-
+    @section Scripts {
+        <script src="~/js/product-detail.js" asp-append-version="true"></script>
+    }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
@@ -118,6 +166,7 @@
     <script src="~/js/notification.js"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/cart.js" asp-append-version="true"></script>
 </body>
 
 </html>

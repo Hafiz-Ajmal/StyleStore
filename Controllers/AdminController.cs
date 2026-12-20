@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StyleStore.Areas.Identity.Data;
 using StyleStore.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 
 namespace StyleStore.Controllers;
 
+[Authorize(Policy = "AdminPortalAccess")]
 public class AdminController : Controller
 {
     private readonly StyleStoreIdentityDbContext _context;
