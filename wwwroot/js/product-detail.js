@@ -24,6 +24,10 @@ $(document).ready(function () {
                     data.category?.name ?? "Uncategorized"
                 );
 
+                $("#detailProductId").val(data.id);
+                $("#detailStock").text(data.stockQuantity > 0 ? `In stock (${data.stockQuantity})` : "Out of stock");
+                $("#detailAddButton").prop("disabled", data.stockQuantity <= 0);
+
                 // Populate product image
                 if (data.imageUrl) {
                     $("#detailImage")
@@ -47,7 +51,7 @@ $(document).ready(function () {
                     history.pushState(
                         { productId: productId },
                         "",
-                        "/Product/Details/" + productId
+                        "/Product/Detail/" + productId
                     );
                 }
             },

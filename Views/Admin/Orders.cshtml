@@ -1,0 +1,18 @@
+@model IEnumerable<StyleStore.Models.StoreOrder>
+@{ ViewData["Title"] = "Order management"; }
+<div class="container py-5"><h1 class="fw-bold mb-4">Orders</h1>
+    <div class="table-responsive bg-white rounded shadow-sm"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>
+    @foreach (var order in Model)
+    {
+        <tr><td>#@order.Id</td><td>@order.RecipientName<br /><small class="text-muted">@order.User.Email</small></td><td>@order.CreatedAtUtc.ToLocalTime().ToString("g")</td><td>Rs. @order.Total.ToString("N0")</td><td>@order.Status</td><td>
+            @if (order.Status != "Completed")
+            {
+                var next = order.Status switch { "Pending" => "Processing", "Processing" => "Shipped", "Shipped" => "Completed", _ => "" };
+                <form asp-action="UpdateOrderStatus" asp-route-id="@order.Id" method="post"><input type="hidden" name="status" value="@next" /><button class="btn btn-sm btn-outline-dark" type="submit">Mark @next</button></form>
+            }
+        </td></tr>
+    }
+    </tbody></table>
+    @if (!Model.Any()) { <p class="text-center text-muted py-4">No orders yet.</p> }
+    </div>
+</div>

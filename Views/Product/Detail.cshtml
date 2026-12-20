@@ -1,15 +1,32 @@
+@model StyleStore.Models.Product
 
+@{
+    ViewData["Title"] = Model.Name;
+}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+<div class="container py-5">
+    <a asp-controller="Product" asp-action="Index" class="btn btn-outline-secondary mb-4">&larr; Back to products</a>
+    <div class="row g-5 align-items-center">
+        <div class="col-md-6">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl" alt="@Model.Name" class="product-detail-image" onerror="this.onerror=null;this.src='/Images/transparent.png';" />
+            }
+            else
+            {
+                <div class="product-image-fallback" role="img" aria-label="Image unavailable">Image unavailable</div>
+            }
+        </div>
+        <div class="col-md-6">
+            <p class="text-muted mb-2">@Model.Category.Name</p>
+            <h1 class="display-5 fw-semibold">@Model.Name</h1>
+            <p class="fs-3 fw-semibold mt-4">Rs. @Model.Price.ToString("N0")</p>
+            <p class="text-secondary">@Model.Description</p>
+            <p class="@(Model.StockQuantity > 0 ? "text-success" : "text-danger")">@(Model.StockQuantity > 0 ? $"In stock ({Model.StockQuantity})" : "Out of stock")</p>
+            <form asp-controller="Cart" asp-action="Add" method="post">
+                <input type="hidden" name="productId" value="@Model.Id" />
+                <button type="submit" class="btn btn-dark btn-lg" disabled="@(Model.StockQuantity <= 0)">Add to cart</button>
+            </form>
+        </div>
+    </div>
+</div>

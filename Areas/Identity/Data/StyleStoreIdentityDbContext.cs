@@ -11,6 +11,9 @@ public class StyleStoreIdentityDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Category> Categories { get; set; } = null!;
     public DbSet<Product> Products { get; set; } = null!;
     public DbSet<UserCartItem> UserCartItems { get; set; } = null!;
+    public DbSet<StoreOrder> Orders { get; set; } = null!;
+    public DbSet<StoreOrderLine> OrderLines { get; set; } = null!;
+    public DbSet<ContactMessage> ContactMessages { get; set; } = null!;
     public StyleStoreIdentityDbContext(DbContextOptions<StyleStoreIdentityDbContext> options)
         : base(options)
     {
@@ -28,6 +31,22 @@ public class StyleStoreIdentityDbContext : IdentityDbContext<ApplicationUser>
             .WithMany()
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<StoreOrder>()
+            .HasOne(order => order.User)
+            .WithMany()
+            .HasForeignKey(order => order.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<StoreOrderLine>()
+            .HasOne(line => line.StoreOrder)
+            .WithMany(order => order.Lines)
+            .HasForeignKey(line => line.StoreOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<StoreOrderLine>()
+            .HasOne(line => line.Product)
+            .WithMany()
+            .HasForeignKey(line => line.ProductId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<StoreOrder>().HasIndex(order => new { order.UserId, order.CreatedAtUtc });
 
         builder.Entity<UserCartItem>()
             .HasOne(x => x.Product)

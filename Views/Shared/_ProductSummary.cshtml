@@ -9,6 +9,7 @@
                 <img src="@Model.ImageUrl"
                      alt="@Model.Name"
                      class="product-image"
+                     onerror="this.onerror=null;this.src='/Images/transparent.png';"
                      loading="lazy">
             }
             else
@@ -28,6 +29,8 @@
             <h2 class="product-name">
                 @Model.Name
             </h2>
+
+            <p class="small @(Model.StockQuantity > 0 ? "text-success" : "text-danger")">@(Model.StockQuantity > 0 ? $"In stock ({Model.StockQuantity})" : "Out of stock")</p>
 
             <p class="product-description">
                 @Model.Description
@@ -59,7 +62,7 @@
                        name="productId"
                        value="@Model.Id" />
 
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-dark" disabled="@(Model.StockQuantity <= 0)">
                     Add to Cart
                 </button>
 

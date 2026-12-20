@@ -6,6 +6,36 @@
     white-space: nowrap;
 }
 
+/* Product catalogue and details */
+.catalog-container {
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 48px 12px;
+}
+
+.catalog-heading { font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 700; letter-spacing: -.03em; }
+.catalog-subtitle { color: #777; margin-top: 8px; }
+.home-link { text-decoration: none; color: #242424; border: 1px solid #ddd; background: white; padding: 10px 18px; border-radius: 7px; transition: .2s; }
+.home-link:hover { background: #242424; color: white; }
+.product-card { height: 100%; background: white; border: 1px solid #ececec; border-radius: 12px; overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.product-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,.08); }
+.product-image-box { height: 300px; background: #f4f3f0; display: flex; align-items: center; justify-content: center; padding: 15px; }
+.product-image { width: 100%; height: 100%; object-fit: contain; }
+.product-info { padding: 20px; }
+.category-label { display: inline-block; background: #f1eee8; color: #635641; font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 20px; margin-bottom: 12px; }
+.product-name { font-size: 20px; font-weight: 650; margin-bottom: 10px; }
+.product-description { font-size: 14px; color: #777; line-height: 1.7; min-height: 48px; margin-bottom: 18px; }
+.product-footer { border-top: 1px solid #eee; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.product-price { font-size: 20px; font-weight: 700; color: #222; }
+.product-number { color: #999; font-size: 12px; }
+.details-image, .product-detail-image { width: 100%; max-height: 520px; object-fit: contain; background: #f4f3f0; border-radius: 12px; }
+.product-image-fallback { min-height: 320px; display: grid; place-items: center; background: #f4f3f0; color: #777; border-radius: 12px; }
+
+@media (max-width: 576px) {
+    .catalog-container { padding: 30px 15px; }
+    .product-image-box { height: 260px; }
+}
+
 .category-list a {
     text-decoration: none;
     color: #212529;

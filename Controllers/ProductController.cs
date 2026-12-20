@@ -26,7 +26,9 @@ public class ProductController : Controller
 
     public async Task<IActionResult> Index(
     string? category,
-    string? search)
+    string? search,
+    string? sort = "name",
+    int page = 1)
 {
     var query = _context.Products
         .AsNoTracking()
@@ -44,19 +46,49 @@ public class ProductController : Controller
     // Search by product name or description
     if (!string.IsNullOrWhiteSpace(search))
     {
+        search = search.Trim();
         query = query.Where(p =>
-            p.Name.Contains(search) ||
-            (p.Description != null && p.Description.Contains(search))
+            EF.Functions.ILike(p.Name, $"%{search}%") ||
+            (p.Description != null && EF.Functions.ILike(p.Description, $"%{search}%"))
         );
     }
 
-    var products = await query.ToListAsync();
+    var totalProducts = await query.CountAsync();
+    const int pageSize = 12;
+    var pageCount = Math.Max(1, (int)Math.Ceiling(totalProducts / (double)pageSize));
+    page = Math.Clamp(page, 1, pageCount);
+
+    query = sort?.ToLowerInvariant() switch
+    {
+        "price-asc" => query.OrderBy(p => p.Price).ThenBy(p => p.Name),
+        "price-desc" => query.OrderByDescending(p => p.Price).ThenBy(p => p.Name),
+        "newest" => query.OrderByDescending(p => p.Id),
+        _ => query.OrderBy(p => p.Name)
+    };
+
+    var products = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 
     ViewBag.SelectedCategory = category;
     ViewBag.Search = search;
+    ViewBag.Sort = sort;
+    ViewBag.Page = page;
+    ViewBag.PageCount = pageCount;
 
     return View(products);
 }
+
+    [HttpGet("Product/Detail/{id:int}")]
+    public async Task<IActionResult> Detail(int id)
+    {
+        if (id <= 0)
+            return BadRequest();
+
+        var product = await _productRepository.GetDetailsAsync(id);
+        if (product == null)
+            return NotFound();
+
+        return View(product);
+    }
     public async Task<IActionResult> Filter(int? categoryId)
     {
 
@@ -71,6 +103,7 @@ public class ProductController : Controller
             name = p.Name,
             description = p.Description,
             price = p.Price,
+            stockQuantity = p.StockQuantity,
             imageUrl = p.ImageUrl,
             categoryName = p.Category.Name
 

@@ -6,6 +6,7 @@ using StyleStore.Areas.Identity.Data;
 using StyleStore.Models;
 using StyleStore.Repositories.Interfaces;
 using StyleStore.ViewModels;
+using StyleStore.Services;
 
 namespace StyleStore.Controllers;
 
@@ -61,13 +62,15 @@ public class CartController : Controller
         if (productId <= 0)
             return BadRequest();
 
-        var productExists = await _context.Products
-            .AnyAsync(p =>
+        var availableStock = await _context.Products
+            .Where(p =>
                 p.Id == productId &&
                 p.IsActive &&
-                p.Category.IsActive);
+                p.Category.IsActive)
+            .Select(p => (int?)p.StockQuantity)
+            .SingleOrDefaultAsync();
 
-        if (!productExists)
+        if (availableStock == null || availableStock.Value <= 0)
             return NotFound();
 
         if (IsLoggedIn)
@@ -90,9 +93,9 @@ public class CartController : Controller
                     Quantity = 1
                 });
             }
-            else if (item.Quantity < 99)
+            else if (item.Quantity < CartQuantityRules.MaximumQuantity)
             {
-                item.Quantity++;
+                item.Quantity = Math.Min(CartQuantityRules.Increment(item.Quantity), availableStock.Value);
             }
 
             await _unitOfWork.SaveChangesAsync();
@@ -112,9 +115,9 @@ public class CartController : Controller
                     Quantity = 1
                 });
             }
-            else if (item.Quantity < 99)
+            else if (item.Quantity < CartQuantityRules.MaximumQuantity)
             {
-                item.Quantity++;
+                item.Quantity = Math.Min(CartQuantityRules.Increment(item.Quantity), availableStock.Value);
             }
 
             SaveSessionCart(cartItems);
@@ -134,6 +137,13 @@ public class CartController : Controller
     {
         if (productId <= 0 || quantity < 1 || quantity > 99)
             return BadRequest();
+
+        var availableStock = await _context.Products
+            .Where(product => product.Id == productId && product.IsActive && product.Category.IsActive)
+            .Select(product => (int?)product.StockQuantity)
+            .SingleOrDefaultAsync();
+        if (availableStock == null) return NotFound();
+        if (quantity > availableStock.Value) return BadRequest("Requested quantity exceeds available stock.");
 
         if (IsLoggedIn)
         {
@@ -384,6 +394,10 @@ public class CartController : Controller
             .Select(p => p.Id)
             .ToListAsync();
 
+        var stockById = await _context.Products.AsNoTracking()
+            .Where(p => validIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.StockQuantity);
+
         var existingItems = await _context.UserCartItems
             .Where(x =>
                 x.UserId == userId &&
@@ -394,13 +408,12 @@ public class CartController : Controller
 
         foreach (var guestItem in guestItems)
         {
-            if (!validIds.Contains(guestItem.ProductId))
+            if (!validIds.Contains(guestItem.ProductId) || !stockById.TryGetValue(guestItem.ProductId, out var stock) || stock <= 0)
                 continue;
 
             if (lookup.TryGetValue(guestItem.ProductId, out var existing))
             {
-                existing.Quantity =
-                    Math.Min(existing.Quantity + guestItem.Quantity, 99);
+                existing.Quantity = Math.Min(CartQuantityRules.Merge(existing.Quantity, guestItem.Quantity), stock);
             }
             else
             {
@@ -408,7 +421,7 @@ public class CartController : Controller
                 {
                     UserId = userId,
                     ProductId = guestItem.ProductId,
-                    Quantity = Math.Min(guestItem.Quantity, 99)
+                    Quantity = Math.Min(Math.Min(guestItem.Quantity, CartQuantityRules.MaximumQuantity), stock)
                 };
 
                 _context.UserCartItems.Add(newItem);

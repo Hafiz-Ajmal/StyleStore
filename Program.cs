@@ -5,6 +5,7 @@ using StyleStore.Models;
 using StyleStore.Repositories;
 using StyleStore.Repositories.Interfaces;
 using StyleStore.Hubs;
+using StyleStore.Middleware;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,7 +34,18 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Identity
 builder.Services.AddDefaultIdentity<ApplicationUser>(
-    options => options.SignIn.RequireConfirmedAccount = false
+    options =>
+    {
+        options.SignIn.RequireConfirmedAccount = false;
+        options.Password.RequiredLength = 10;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Lockout.AllowedForNewUsers = true;
+    }
 )
 .AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<StyleStoreIdentityDbContext>();
@@ -120,10 +132,12 @@ using (var scope = app.Services.CreateScope())
 
         if (adminUser == null)
         {
-            throw new InvalidOperationException(
-                "Configured Admin account was not found. Register this user first."
-            );
+            app.Logger.LogWarning(
+                "Configured admin account {AdminEmail} was not found; admin role provisioning was skipped.",
+                adminEmail);
         }
+        else
+        {
 
         // Assign Admin role
         if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
@@ -160,6 +174,7 @@ using (var scope = app.Services.CreateScope())
                 );
             }
         }
+        }
     }
 }
 
@@ -180,6 +195,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseMiddleware<RequestCorrelationMiddleware>();
 app.UseHttpsRedirection();
 
 app.UseRouting();

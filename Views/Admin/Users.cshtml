@@ -1,0 +1,9 @@
+@model IEnumerable<StyleStore.ViewModels.CustomerAdminRowViewModel>
+@{ ViewData["Title"] = "Customer accounts"; }
+<div class="container py-5"><h1 class="fw-bold">Customer accounts</h1><p class="text-muted">Read-only account list. Password and authentication data are never displayed.</p>
+    <div class="table-responsive bg-white rounded shadow-sm"><table class="table align-middle mb-0"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Email status</th></tr></thead><tbody>
+    @foreach (var customer in Model) { <tr><td>@customer.FullName</td><td>@customer.Email</td><td>@(customer.PhoneNumber ?? "—")</td><td>@(customer.EmailConfirmed ? "Confirmed" : "Not confirmed")</td></tr> }
+    </tbody></table>
+    @if (!Model.Any()) { <p class="text-center text-muted py-4">No customer accounts found.</p> }
+    </div>
+</div>

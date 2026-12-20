@@ -1,5 +1,5 @@
 
-@model IEnumerable<StyleStore.Models.Category>
+@model StyleStore.ViewModels.CustomerHomeViewModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
 }
@@ -65,7 +65,7 @@
 
             <!-- Categories -->
 
-            @foreach(var e in @Model)
+            @foreach(var e in Model.Categories)
             {
 
                      <div class="col-12 col-md-4">
@@ -93,6 +93,23 @@
 
 
         </div>
+    </div>
+
+    <div class="container my-5">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div><h2 class="fw-bold mb-1">New arrivals</h2><p class="text-secondary mb-0">Recently added pieces in stock.</p></div>
+            <a asp-controller="Product" asp-action="Index" class="text-dark">View all products</a>
+        </div>
+        @if (Model.FeaturedProducts.Count > 0)
+        {
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+                @foreach (var product in Model.FeaturedProducts) { <partial name="_ProductSummary" model="product" /> }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">New products will appear here when they are available.</p>
+        }
     </div>
 
 

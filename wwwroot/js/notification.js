@@ -9,6 +9,10 @@ const clearButton = document.getElementById("clearNotifications");
 
 let unreadCount = 0;
 
+if (!bell || !badge || !panel || !notificationList || !clearButton || !window.signalR) {
+    // The notification UI is only rendered for admins, and SignalR is loaded from the shared layout.
+} else {
+
 
 // Update unread notification badge
 function updateBadge() {
@@ -132,3 +136,4 @@ connection.onreconnected(() => {
 });
 
 startConnection();
+}

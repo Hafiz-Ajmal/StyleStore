@@ -54,6 +54,10 @@
                                 Contact
                             </a>
                         </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a></li>
+                        }
 
                     </ul>
 
@@ -96,7 +100,9 @@
 
                         </a>
 
-                        <!-- Notifications -->
+                        @if (User.IsInRole("Admin"))
+                        {
+                        <!-- Admin order notifications -->
                         <div class="notification-wrapper">
 
                             <button type="button" id="notificationBell" class="notification-bell"
@@ -131,6 +137,7 @@
                             </div>
 
                         </div>
+                        }
 
                         <!-- Login / Logout -->
                         <partial name="_LoginPartial" />
@@ -155,12 +162,10 @@
             &copy; 2026 - StyleStore - <a asp-area="" asp-page="/Privacy">Privacy</a>
         </div>
     </footer>
-    @section Scripts {
-        <script src="~/js/product-detail.js" asp-append-version="true"></script>
-    }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/product-detail.js" asp-append-version="true"></script>
     <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@latest/dist/browser/signalr.min.js"></script>
 
     <script src="~/js/notification.js"></script>

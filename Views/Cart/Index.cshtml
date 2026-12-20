@@ -208,10 +208,15 @@
 
                         </div>
 
-                        <p class="text-muted small mt-3">
-                            Delivery charges and final order amount
-                            will be calculated during checkout.
-                        </p>
+                        <p class="text-muted small mt-3">Payment is cash on delivery. Stock is checked when you place the order.</p>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a asp-controller="Checkout" asp-action="Index" class="btn btn-dark w-100 mt-3">Continue to checkout</a>
+                        }
+                        else
+                        {
+                            <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Cart/Index" class="btn btn-dark w-100 mt-3">Sign in to checkout</a>
+                        }
 
                     </div>
 
