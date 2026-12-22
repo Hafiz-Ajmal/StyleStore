@@ -107,18 +107,19 @@ namespace StyleStore.Areas.Identity.Pages.Account
 
         public async Task OnGetAsync(string returnUrl = null)
         {
-            ReturnUrl = returnUrl;
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
+            if (!Url.IsLocalUrl(returnUrl)) returnUrl = Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
             if (ModelState.IsValid)
             {
-               var user = CreateUser();
-               user.FullName = Input.FullName;
+                var user = CreateUser();
+                user.FullName = Input.FullName;
 
                 await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
                 await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
@@ -127,6 +128,22 @@ namespace StyleStore.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User created a new account with password.");
+
+                    // Assign Customer role to newly registered user
+                    var roleResult = await _userManager.AddToRoleAsync(user, "Customer");
+
+                    if (!roleResult.Succeeded)
+                    {
+                        // Remove account if role assignment fails
+                        await _userManager.DeleteAsync(user);
+
+                        foreach (var error in roleResult.Errors)
+                        {
+                            ModelState.AddModelError(string.Empty, error.Description);
+                        }
+
+                        return Page();
+                    }
 
                     var userId = await _userManager.GetUserIdAsync(user);
                     var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -147,7 +164,9 @@ namespace StyleStore.Areas.Identity.Pages.Account
                     else
                     {
                         await _signInManager.SignInAsync(user, isPersistent: false);
-                        return LocalRedirect(returnUrl);
+                        return IsQuickCheckoutReturnUrl(returnUrl)
+                            ? LocalRedirect(returnUrl)
+                            : LocalRedirect("/Customer/Index");
                     }
                 }
                 foreach (var error in result.Errors)
@@ -158,6 +177,12 @@ namespace StyleStore.Areas.Identity.Pages.Account
 
             // If we got this far, something failed, redisplay form
             return Page();
+        }
+
+        private static bool IsQuickCheckoutReturnUrl(string returnUrl)
+        {
+            var path = returnUrl.Split('?', 2)[0];
+            return string.Equals(path, "/Checkout/Quick", StringComparison.OrdinalIgnoreCase);
         }
 
         private ApplicationUser CreateUser()

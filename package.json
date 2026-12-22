@@ -1,0 +1,6 @@
+{
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "prettier-plugin-csharp": "^0.6.0-development"
+  }
+}

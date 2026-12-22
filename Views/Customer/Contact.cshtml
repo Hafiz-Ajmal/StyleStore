@@ -1,16 +1,16 @@
-@{
-    ViewData["Title"] = "Contact StyleStore";
-}
-
-<div class="container py-5">
-    <h1>Contact Us</h1>
-
-    <p>
-        Have questions about our products or orders?
-        We would love to hear from you.
-    </p>
-
-    <p>
-        Please add your store's official contact information here.
-    </p>
+@model StyleStore.ViewModels.ContactMessageViewModel
+@{ ViewData["Title"] = "Contact StyleStore"; }
+<div class="container py-5" style="max-width: 760px">
+    <h1 class="fw-bold">Contact us</h1>
+    <p class="text-muted">Send a message to the StyleStore team. Your message will be stored for an administrator to review.</p>
+    @if (TempData["ContactMessage"] is string confirmation) { <div class="alert alert-success">@confirmation</div> }
+    <form asp-action="Contact" method="post" class="mt-4">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" class="form-control" /><span asp-validation-for="Subject" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Message" class="form-label"></label><textarea asp-for="Message" class="form-control" rows="6"></textarea><span asp-validation-for="Message" class="text-danger"></span></div>
+        <button type="submit" class="btn btn-dark">Send message</button>
+    </form>
 </div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

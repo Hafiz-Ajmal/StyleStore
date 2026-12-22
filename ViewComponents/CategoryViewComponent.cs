@@ -41,6 +41,8 @@ public class CategoryViewComponent : ViewComponent
 
         categories = await _context.Categories
             .AsNoTracking()
+            .Where(category => category.IsActive)
+            .OrderBy(category => category.Name)
             .ToListAsync();
 
         // Store categories in cache for 10 minutes

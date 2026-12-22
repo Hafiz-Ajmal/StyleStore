@@ -18,6 +18,7 @@ obj/
 .env
 .env.*
 !.env.example
+*.env
 appsettings.Development.json
 secrets*.json
 
@@ -28,6 +29,7 @@ secrets*.json
 *.bak
 *.backup
 *.dump
+*.dump.*
 
 # Operating system files
 .DS_Store

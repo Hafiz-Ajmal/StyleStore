@@ -24,6 +24,7 @@ public class ProductRepository : IProductRepository
                 p.""Name"",
                 p.""Description"",
                 p.""Price"",
+                p.""StockQuantity"",
                 p.""ImageUrl"",
                 p.""CategoryId"",
                 p.""IsActive"",

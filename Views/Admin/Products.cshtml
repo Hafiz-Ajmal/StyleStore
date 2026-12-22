@@ -1,0 +1,50 @@
+@model StyleStore.ViewModels.AdminProductListViewModel
+@{ ViewData["Title"] = "Product management"; }
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><p class="text-uppercase small text-muted fw-semibold mb-1">Admin · Inventory</p><h1 class="fw-bold mb-1">Products</h1><p class="text-muted mb-0">@Model.TotalProducts product(s) found.</p></div>
+        <a asp-action="CreateProduct" class="btn btn-dark btn-lg"><i class="bi bi-plus-lg me-2"></i>Add New Product</a>
+    </div>
+    @if (TempData["AdminMessage"] is string message) { <div class="alert alert-success">@message</div> }
+    @if (TempData["AdminError"] is string error) { <div class="alert alert-danger">@error</div> }
+    <form asp-action="Products" method="get" class="row g-2 mb-4">
+        <div class="col-sm-6 col-lg-4"><label class="visually-hidden" for="adminProductSearch">Search products</label><input id="adminProductSearch" class="form-control" type="search" name="search" value="@Model.Search" placeholder="Search name or description" /></div>
+        <div class="col-sm-3 col-lg-3"><label class="visually-hidden" for="adminProductCategory">Category</label><select id="adminProductCategory" name="categoryId" class="form-select"><option value="">All categories</option>@foreach (var category in Model.Categories) { <option value="@category.Id" selected="@(Model.CategoryId == category.Id)">@category.Name</option> }</select></div>
+        <div class="col-sm-3 col-lg-2"><label class="visually-hidden" for="adminProductStatus">Status</label><select id="adminProductStatus" name="active" class="form-select"><option value="">All status</option><option value="true" selected="@(Model.Active == true)">Active</option><option value="false" selected="@(Model.Active == false)">Inactive</option></select></div>
+        <div class="col-auto"><button class="btn btn-outline-dark" type="submit">Filter</button><a asp-action="Products" class="btn btn-link">Clear</a></div>
+    </form>
+    <div class="table-responsive bg-white rounded shadow-sm">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            @foreach (var product in Model.Products)
+            {
+                <tr>
+                    <td><div class="fw-semibold">@product.Name</div><small class="text-muted">#@product.Id</small></td><td>@product.Category.Name</td><td>Rs. @product.Price.ToString("N0")</td><td>@product.StockQuantity</td>
+                    <td><span class="badge @(product.IsActive ? "text-bg-success" : "text-bg-secondary")">@(product.IsActive ? "Active" : "Inactive")</span></td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="ProductDetails" asp-route-id="@product.Id" class="btn btn-sm btn-outline-secondary">View</a>
+                        <a asp-action="EditProduct" asp-route-id="@product.Id" class="btn btn-sm btn-outline-dark">Edit</a>
+                        <form asp-action="ToggleProduct" asp-route-id="@product.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(product.IsActive ? "Deactivate" : "Activate")</button>
+                        </form>
+                        <form asp-action="DeleteProduct" asp-route-id="@product.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this product? Products with order or cart references will be protected.');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (Model.Products.Count == 0) { <p class="text-center text-muted py-4">No products match your search.</p> }
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <nav aria-label="Product management pages" class="mt-4"><ul class="pagination justify-content-center">
+            @for (var pageNumber = 1; pageNumber <= Model.PageCount; pageNumber++)
+            {
+                <li class="page-item @(Model.Page == pageNumber ? "active" : "")"><a class="page-link" asp-action="Products" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-active="@Model.Active" asp-route-page="@pageNumber">@pageNumber</a></li>
+            }
+        </ul></nav>
+    }
+</div>

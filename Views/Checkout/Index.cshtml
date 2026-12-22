@@ -1,0 +1,56 @@
+@model StyleStore.ViewModels.CheckoutViewModel
+@{ ViewData["Title"] = Model.IsQuickCheckout ? "Quick checkout" : "Checkout"; }
+
+<div class="container py-5" style="max-width: 820px">
+    <h1 class="fw-bold">@(Model.IsQuickCheckout ? "Quick checkout" : "Checkout")</h1>
+    <p class="text-muted">@(Model.IsQuickCheckout ? "Review this product and quantity, then place your order." : "Review your cart and enter delivery details. One order will be created for all cart items.")</p>
+    <section class="card border-0 shadow-sm mt-4"><div class="card-body"><h2 class="h5 fw-bold">Order summary</h2>
+        @foreach (var item in Model.Items)
+        {
+            <div class="d-flex align-items-center gap-3 border-bottom py-3">
+                @if (!string.IsNullOrWhiteSpace(item.ImageUrl)) { <img src="@item.ImageUrl" alt="@item.Name" width="64" height="64" class="rounded object-fit-cover" /> }
+                else { <div class="d-grid place-items-center bg-light rounded" style="width:64px;height:64px"><i class="bi bi-image text-muted"></i></div> }
+                <div class="flex-grow-1"><div class="fw-semibold">@item.Name</div><small class="text-muted">Rs. @item.UnitPrice.ToString("N0") each · @item.StockQuantity available</small></div>
+                @if (Model.IsQuickCheckout)
+                {
+                    <div><label for="QuickQuantity" class="form-label small mb-1">Quantity</label><input id="QuickQuantity" name="QuickQuantity" form="checkoutForm" type="number" value="@Model.QuickQuantity" min="1" max="@Math.Min(99, Math.Max(1, item.StockQuantity))" class="form-control" style="width: 90px" @(item.StockQuantity <= 0 ? "disabled" : null) /></div>
+                }
+                else
+                {
+                    <span class="text-muted">Qty @item.Quantity</span>
+                }
+                <strong class="checkout-line-total" data-unit-price="@item.UnitPrice">Rs. @item.LineTotal.ToString("N0")</strong>
+            </div>
+        }
+        @if (!Model.CanPlaceOrder) { <div class="alert alert-warning mt-3 mb-0">This product is currently out of stock. Return to the catalogue to choose another item.</div> }
+    </div></section>
+
+    <form id="checkoutForm" action="@(Model.IsQuickCheckout ? "/Checkout/Quick" : "/Checkout")" method="post" class="mt-4">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="mb-3"><label asp-for="RecipientName" class="form-label"></label><input asp-for="RecipientName" class="form-control" /><span asp-validation-for="RecipientName" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /><span asp-validation-for="PhoneNumber" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="DeliveryAddress" class="form-label"></label><textarea asp-for="DeliveryAddress" class="form-control" rows="3"></textarea><span asp-validation-for="DeliveryAddress" class="text-danger"></span></div>
+        <div class="row g-3"><div class="col-sm-8"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /><span asp-validation-for="City" class="text-danger"></span></div><div class="col-sm-4"><label asp-for="PostalCode" class="form-label"></label><input asp-for="PostalCode" class="form-control" /><span asp-validation-for="PostalCode" class="text-danger"></span></div></div>
+        <div class="mt-3"><label asp-for="PaymentMethod" class="form-label"></label><select asp-for="PaymentMethod" class="form-select"><option value="Cash on delivery">Cash on delivery</option></select><span asp-validation-for="PaymentMethod" class="text-danger"></span></div>
+        <div class="border rounded p-3 mt-4"><div class="d-flex justify-content-between"><span>Subtotal</span><strong id="checkoutSubtotal">Rs. @Model.Subtotal.ToString("N0")</strong></div><div class="d-flex justify-content-between mt-2"><span>Delivery</span><span>Rs. @Model.DeliveryCharge.ToString("N0")</span></div><hr /><div class="d-flex justify-content-between"><strong>Total</strong><strong id="checkoutTotal">Rs. @Model.Total.ToString("N0")</strong></div></div>
+        <button type="submit" class="btn btn-dark btn-lg mt-4" disabled="@(!Model.CanPlaceOrder)">Place Order</button>
+    </form>
+</div>
+<script>
+    (() => {
+        const quantity = document.getElementById("QuickQuantity");
+        if (!quantity) return;
+        quantity.addEventListener("input", () => {
+            const line = document.querySelector(".checkout-line-total");
+            const unitPrice = Number(line?.dataset.unitPrice || 0);
+            const count = Math.max(0, Number(quantity.value) || 0);
+            const subtotal = unitPrice * count;
+            const formatted = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(subtotal);
+            if (line) line.textContent = `Rs. ${formatted}`;
+            document.getElementById("checkoutSubtotal").textContent = `Rs. ${formatted}`;
+            document.getElementById("checkoutTotal").textContent = `Rs. ${formatted}`;
+        });
+    })();
+</script>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,110 +1,12 @@
 @model StyleStore.ViewModels.AdminDashboardViewModel
-
-@{
-    ViewData["Title"] = "Admin Dashboard";
-    Layout = null;
-}
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>StyleStore Admin Dashboard</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-</head>
-
-<body class="bg-light">
-
+@{ ViewData["Title"] = "Admin dashboard"; }
 <div class="container py-5">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-
-        <h2>Admin Dashboard</h2>
-
-        <a href="/Customer/Index" class="btn btn-outline-secondary">
-            Customer Homepage
-        </a>
-
+    <div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="fw-bold">Admin dashboard</h1><p class="text-secondary mb-0">Manage the store and review activity.</p></div><a asp-controller="Customer" asp-action="Index" class="btn btn-outline-secondary">Customer storefront</a></div>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4">
+        <div class="col"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6 text-secondary">Products</h2><p class="display-6 fw-bold mb-0">@Model.TotalProducts</p><a asp-action="Products" class="stretched-link">Manage products</a></div></div></div>
+        <div class="col"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6 text-secondary">Categories</h2><p class="display-6 fw-bold mb-0">@Model.TotalCategories</p><a asp-action="Categories" class="stretched-link">Manage categories</a></div></div></div>
+        <div class="col"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6 text-secondary">Registered accounts</h2><p class="display-6 fw-bold mb-0">@Model.TotalUsers</p><a asp-action="Users" class="stretched-link">View customers</a></div></div></div>
+        <div class="col"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6 text-secondary">Orders</h2><p class="display-6 fw-bold mb-0">@Model.TotalOrders</p><a asp-action="Orders" class="stretched-link">Manage orders</a></div></div></div>
     </div>
-
-    <h4 class="mb-2">Welcome Back, Admin!</h4>
-
-    <p class="text-secondary mb-4">
-        Here is your store overview.
-    </p>
-
-    <div class="row g-4">
-
-        <div class="col-md-4">
-
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-
-                    <h6 class="text-secondary">Total Products</h6>
-
-                    <h2 class="fw-bold">
-                        @Model.TotalProducts
-                    </h2>
-
-                </div>
-            </div>
-
-        </div>
-
-        <div class="col-md-4">
-
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-
-                    <h6 class="text-secondary">Total Categories</h6>
-
-                    <h2 class="fw-bold">
-                        @Model.TotalCategories
-                    </h2>
-
-                </div>
-            </div>
-
-        </div>
-
-        <div class="col-md-4">
-
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-
-                    <h6 class="text-secondary">Registered Users</h6>
-
-                    <h2 class="fw-bold">
-                        @Model.TotalUsers
-                    </h2>
-
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-
-    <div class="card border-0 shadow-sm mt-4">
-
-        <div class="card-body">
-
-            <h5>Dashboard Information</h5>
-
-            <p class="text-secondary mb-0">
-                Product, category and registered-user statistics
-                are retrieved dynamically from the database.
-            </p>
-
-        </div>
-
-    </div>
-
+    <section class="mt-5"><div class="d-flex flex-wrap justify-content-between align-items-center gap-3"><div><h2 class="h4 fw-bold mb-1">Store management</h2><p class="text-muted mb-0">Products, inventory, categories, orders and customers.</p></div><a asp-action="CreateProduct" class="btn btn-dark btn-lg"><i class="bi bi-plus-lg me-2"></i>Add New Product</a></div><div class="d-flex flex-wrap gap-2 mt-3"><a asp-action="Products" class="btn btn-outline-dark">Products</a><a asp-action="Categories" class="btn btn-outline-dark">Categories</a><a asp-action="Orders" class="btn btn-outline-dark">Orders</a><a asp-action="Users" class="btn btn-outline-dark">Customers</a></div></section>
 </div>
-
-</body>
-</html>

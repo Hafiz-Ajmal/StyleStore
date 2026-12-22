@@ -1,0 +1,69 @@
+@model StyleStore.ViewModels.AdminOrderListViewModel
+@{
+    ViewData["Title"] = "Order management";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="container py-4 py-lg-5">
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+        <div><p class="small text-uppercase text-muted fw-semibold mb-1">Admin · Fulfilment</p><h1 class="fw-bold mb-0">Orders</h1></div>
+        <span class="text-muted">@Model.Orders.Count matching order(s)</span>
+    </div>
+
+    @if (TempData["AdminMessage"] is string successMessage) { <div class="alert alert-success" role="status">@successMessage</div> }
+    @if (TempData["AdminError"] is string errorMessage) { <div class="alert alert-danger" role="alert">@errorMessage</div> }
+
+    <section class="row row-cols-2 row-cols-xl-4 g-3 mb-4" aria-label="Order summary">
+        <div class="col"><div class="admin-order-summary"><span>Total orders</span><strong>@Model.TotalOrders</strong></div></div>
+        <div class="col"><div class="admin-order-summary"><span>Pending</span><strong>@Model.PendingOrders</strong></div></div>
+        <div class="col"><div class="admin-order-summary"><span>Processing</span><strong>@Model.ProcessingOrders</strong></div></div>
+        <div class="col"><div class="admin-order-summary"><span>Completed</span><strong>@Model.CompletedOrders</strong></div></div>
+    </section>
+
+    <form asp-action="Orders" method="get" class="admin-order-filter card border-0 shadow-sm mb-4">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-12 col-md-6 col-xl-5"><label class="form-label" for="orderSearch">Search orders</label><input id="orderSearch" name="search" value="@Model.Search" class="form-control" placeholder="Order #, customer name or email" /></div>
+            <div class="col-8 col-md-4 col-xl-3"><label class="form-label" for="orderStatus">Order status</label><select id="orderStatus" name="status" class="form-select"><option value="">All statuses</option>@foreach (var value in new[] { "Pending", "Processing", "Shipped", "Completed" }) { <option value="@value" selected="@(Model.Status == value)">@value</option> }</select></div>
+            <div class="col-4 col-md-2 d-flex gap-2"><button class="btn btn-dark flex-grow-1" type="submit">Filter</button><a asp-action="Orders" class="btn btn-outline-secondary">Clear</a></div>
+        </div>
+    </form>
+
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="admin-order-empty text-center"><i class="bi bi-receipt-cutoff fs-1 text-muted"></i><h2 class="h5 mt-3">No orders found</h2><p class="text-muted mb-0">Try clearing the filters or check again when customers place orders.</p></div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-lg-2 g-3">
+            @foreach (var order in Model.Orders)
+            {
+                var nextStatus = order.Status switch { "Pending" => "Processing", "Processing" => "Shipped", "Shipped" => "Completed", _ => null };
+                var statusClass = order.Status switch { "Pending" => "pending", "Processing" => "processing", "Shipped" => "shipped", "Completed" => "completed", _ => "unknown" };
+                <div class="col">
+                    <article class="admin-order-card h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                            <div><span class="text-muted small">Order</span><h2 class="h5 fw-bold mb-0">#@order.Id</h2></div>
+                            <span class="admin-order-status @statusClass">@order.Status</span>
+                        </div>
+                        <div class="admin-order-card-grid">
+                            <div><span>Customer</span><strong>@order.RecipientName</strong><small>@order.User.Email</small></div>
+                            <div><span>Order date</span><strong>@order.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy")</strong><small>@order.CreatedAtUtc.ToLocalTime().ToString("t")</small></div>
+                            <div><span>Total</span><strong>Rs. @order.Total.ToString("N0")</strong><small>@order.PaymentMethod</small></div>
+                            <div><span>Delivery city</span><strong>@order.City</strong><small>@order.Lines.Count product(s)</small></div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                            <a asp-action="OrderDetails" asp-route-id="@order.Id" class="btn btn-sm btn-outline-dark"><i class="bi bi-eye me-1"></i>View details</a>
+                            @if (nextStatus is not null)
+                            {
+                                <form asp-action="UpdateOrderStatus" asp-route-id="@order.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="status" value="@nextStatus" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button class="btn btn-sm btn-dark" type="submit">Mark @nextStatus</button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</div>

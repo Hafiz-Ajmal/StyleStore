@@ -1,0 +1,13 @@
+@model IEnumerable<StyleStore.Models.ContactMessage>
+@{ ViewData["Title"] = "Contact messages"; }
+<div class="container py-5"><h1 class="fw-bold">Contact messages</h1><p class="text-muted">Messages submitted through the customer contact form.</p>
+    @if (!Model.Any()) { <div class="alert alert-light">No messages received.</div> }
+    @foreach (var message in Model)
+    {
+        <article class="card border-0 shadow-sm mb-3"><div class="card-body">
+            <div class="d-flex justify-content-between gap-3"><div><h2 class="h5">@message.Subject</h2><p class="text-muted mb-2">From @message.Name · <a href="mailto:@message.Email">@message.Email</a> · @message.CreatedAtUtc.ToLocalTime().ToString("g")</p></div><span class="badge @(message.IsRead ? "text-bg-secondary" : "text-bg-primary") align-self-start">@(message.IsRead ? "Read" : "New")</span></div>
+            <p class="mb-0" style="white-space:pre-wrap">@message.Message</p>
+            @if (!message.IsRead) { <form asp-action="MarkMessageRead" asp-route-id="@message.Id" method="post" class="mt-3"><button type="submit" class="btn btn-sm btn-outline-dark">Mark as read</button></form> }
+        </div></article>
+    }
+</div>

@@ -1,0 +1,6 @@
+@model IEnumerable<StyleStore.Models.StoreOrder>
+@{ ViewData["Title"] = "My orders"; }
+<div class="container py-5"><h1 class="fw-bold mb-4">My orders</h1>
+    @if (!Model.Any()) { <div class="text-center py-5"><h2 class="h4">No orders yet</h2><a asp-controller="Product" asp-action="Index" class="btn btn-dark mt-2">Explore products</a></div> }
+    else { <div class="table-responsive bg-white rounded shadow-sm"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Placed</th><th>Status</th><th>Total</th><th></th></tr></thead><tbody>@foreach (var order in Model) { <tr><td>#@order.Id</td><td>@order.CreatedAtUtc.ToLocalTime().ToString("d")</td><td>@order.Status</td><td>Rs. @order.Total.ToString("N0")</td><td><a asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-outline-dark">Details</a></td></tr> }</tbody></table></div> }
+</div>
