@@ -23,10 +23,20 @@
             <p class="fs-3 fw-semibold mt-4">Rs. @Model.Price.ToString("N0")</p>
             <p class="text-secondary">@Model.Description</p>
             <p class="@(Model.StockQuantity > 0 ? "text-success" : "text-danger")">@(Model.StockQuantity > 0 ? $"In stock ({Model.StockQuantity})" : "Out of stock")</p>
-            <form asp-controller="Cart" asp-action="Add" method="post">
-                <input type="hidden" name="productId" value="@Model.Id" />
-                <button type="submit" class="btn btn-dark btn-lg" disabled="@(Model.StockQuantity <= 0)">Add to cart</button>
-            </form>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <form asp-controller="Cart" asp-action="Add" method="post" class="m-0">
+                    <input type="hidden" name="productId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-outline-dark btn-lg" disabled="@(Model.StockQuantity <= 0)">Add to Cart</button>
+                </form>
+                @if (Model.StockQuantity > 0)
+                {
+                    <a href="/Checkout/Quick?productId=@Model.Id" class="btn btn-dark btn-lg">Order Now</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-dark btn-lg" disabled>Out of stock</button>
+                }
+            </div>
         </div>
     </div>
 </div>

@@ -21,6 +21,7 @@ public class AdminController : Controller
         _cache = cache;
     }
 
+    [HttpGet("/Admin")]
     public async Task<IActionResult> Index()
     {
         var dashboard = new AdminDashboardViewModel
@@ -36,6 +37,7 @@ public class AdminController : Controller
         return View(dashboard);
     }
 
+    [HttpGet("/Admin/Products")]
     public async Task<IActionResult> Products(string? search, int? categoryId, bool? active, int page = 1)
     {
         var query = _context.Products.AsNoTracking().Include(product => product.Category).AsQueryable();
@@ -67,7 +69,7 @@ public class AdminController : Controller
         });
     }
 
-    [HttpGet]
+    [HttpGet("/Admin/Products/Details/{id:int}")]
     public async Task<IActionResult> ProductDetails(int id)
     {
         var product = await _context.Products.AsNoTracking().Include(item => item.Category).SingleOrDefaultAsync(item => item.Id == id);
@@ -77,7 +79,7 @@ public class AdminController : Controller
         return View(new AdminProductDetailsViewModel { Product = product, HasOrderHistory = hasOrderHistory, CartReferences = cartReferences });
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Products/Delete/{id:int}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteProduct(int id)
     {
         var product = await _context.Products.FindAsync(id);
@@ -100,6 +102,7 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Products));
     }
 
+    [HttpGet("/Admin/Categories")]
     public async Task<IActionResult> Categories(string? search)
     {
         var query = _context.Categories.AsNoTracking().AsQueryable();
@@ -119,12 +122,96 @@ public class AdminController : Controller
         return View(categories);
     }
 
-    public async Task<IActionResult> Orders()
+    [HttpGet("/Admin/Orders")]
+    public async Task<IActionResult> Orders(string? search, string? status)
     {
-        return View(await _context.Orders.AsNoTracking().Include(order => order.User).OrderByDescending(order => order.CreatedAtUtc).ToListAsync());
+        var allOrders = _context.Orders.AsNoTracking();
+        var summary = new AdminOrderListViewModel
+        {
+            TotalOrders = await allOrders.CountAsync(),
+            PendingOrders = await allOrders.CountAsync(order => order.Status == "Pending"),
+            ProcessingOrders = await allOrders.CountAsync(order => order.Status == "Processing"),
+            CompletedOrders = await allOrders.CountAsync(order => order.Status == "Completed")
+        };
+        var query = _context.Orders.AsNoTracking().Include(order => order.User).Include(order => order.Lines).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim();
+            var normalizedSearch = search.TrimStart('#').Trim();
+            var numericId = int.TryParse(normalizedSearch, out var parsedId) ? parsedId : (int?)null;
+            query = query.Where(order => EF.Functions.ILike(order.RecipientName, $"%{search}%") ||
+                EF.Functions.ILike(order.User.Email ?? "", $"%{search}%") ||
+                (numericId.HasValue && order.Id == numericId.Value));
+        }
+        if (status is "Pending" or "Processing" or "Shipped" or "Completed") query = query.Where(order => order.Status == status);
+        var orders = await query.OrderByDescending(order => order.CreatedAtUtc).ToListAsync();
+        return View(new AdminOrderListViewModel
+        {
+            Orders = orders, Search = search, Status = status,
+            TotalOrders = summary.TotalOrders, PendingOrders = summary.PendingOrders,
+            ProcessingOrders = summary.ProcessingOrders, CompletedOrders = summary.CompletedOrders
+        });
     }
 
-    [HttpGet]
+    [HttpGet("/Admin/Orders/Details/{id:int}")]
+    public async Task<IActionResult> OrderDetails(int id)
+    {
+        var order = await _context.Orders.AsNoTracking().Include(item => item.User).Include(item => item.Lines).ThenInclude(line => line.Product)
+            .SingleOrDefaultAsync(item => item.Id == id);
+        return order == null ? NotFound() : View(order);
+    }
+
+    [HttpGet("/Admin/Notifications")]
+    public async Task<IActionResult> Notifications()
+    {
+        var available = await AdminNotificationPersistenceAvailableAsync();
+        var notifications = available
+            ? await _context.AdminNotifications.AsNoTracking().OrderByDescending(item => item.CreatedAtUtc).Take(100)
+                .Select(item => new AdminNotificationViewModel { Id = item.Id, OrderId = item.OrderId, Title = item.Title, Message = item.Message, CreatedAtUtc = item.CreatedAtUtc, IsRead = item.IsRead }).ToListAsync()
+            : new List<AdminNotificationViewModel>();
+        return View(new AdminNotificationPageViewModel { PersistenceAvailable = available, Notifications = notifications });
+    }
+
+    [HttpGet("/Admin/Notifications/Recent")]
+    public async Task<IActionResult> RecentNotifications()
+    {
+        if (!await AdminNotificationPersistenceAvailableAsync())
+            return Json(new { persistenceAvailable = false, unreadCount = 0, items = Array.Empty<AdminNotificationViewModel>() });
+
+        var notifications = await _context.AdminNotifications.AsNoTracking().OrderByDescending(item => item.CreatedAtUtc).Take(20)
+            .Select(item => new AdminNotificationViewModel { Id = item.Id, OrderId = item.OrderId, Title = item.Title, Message = item.Message, CreatedAtUtc = item.CreatedAtUtc, IsRead = item.IsRead }).ToListAsync();
+        var unreadCount = await _context.AdminNotifications.CountAsync(item => !item.IsRead);
+        return Json(new { persistenceAvailable = true, unreadCount, items = notifications });
+    }
+
+    [HttpPost("/Admin/Notifications/Read/{id:int}"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkNotificationRead(int id)
+    {
+        if (!await AdminNotificationPersistenceAvailableAsync()) return Conflict("Notification persistence is not available yet.");
+        var notification = await _context.AdminNotifications.FindAsync(id);
+        if (notification == null) return NotFound();
+        notification.IsRead = true;
+        notification.ReadAtUtc ??= DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return Ok();
+    }
+
+    [HttpPost("/Admin/Notifications/ReadAll"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkAllNotificationsRead()
+    {
+        if (!await AdminNotificationPersistenceAvailableAsync()) return Conflict("Notification persistence is not available yet.");
+        await _context.AdminNotifications.Where(item => !item.IsRead)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.IsRead, true).SetProperty(item => item.ReadAtUtc, DateTime.UtcNow));
+        return Ok();
+    }
+
+    private async Task<bool> AdminNotificationPersistenceAvailableAsync()
+    {
+        return (await _context.Database.GetAppliedMigrationsAsync())
+            .Any(migration => migration.EndsWith("_" + AdminNotification.MigrationName, StringComparison.Ordinal));
+    }
+
+    [HttpGet("/Admin/Users")]
     public async Task<IActionResult> Users(string? search = null)
     {
         var customerRoleId = await _context.Roles.Where(role => role.Name == "Customer").Select(role => role.Id).SingleOrDefaultAsync();
@@ -150,7 +237,7 @@ public class AdminController : Controller
         return View(await _context.ContactMessages.AsNoTracking().OrderByDescending(message => message.CreatedAtUtc).ToListAsync());
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Messages/Read/{id:int}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> MarkMessageRead(int id)
     {
         var message = await _context.ContactMessages.FindAsync(id);
@@ -160,8 +247,8 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Messages));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateOrderStatus(int id, string status)
+    [HttpPost("/Admin/Orders/Status/{id:int}"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateOrderStatus(int id, string status, string? returnUrl = null)
     {
         if (status is not ("Processing" or "Shipped" or "Completed")) return BadRequest();
         var order = await _context.Orders.FindAsync(id);
@@ -176,13 +263,14 @@ public class AdminController : Controller
         if (!validTransition) return BadRequest("Invalid order status transition.");
         order.Status = status;
         await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Orders));
+        TempData["AdminMessage"] = $"Order #{order.Id} moved to {status}.";
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction(nameof(Orders));
     }
 
-    [HttpGet]
+    [HttpGet("/Admin/Categories/Create")]
     public IActionResult CreateCategory() => View("CategoryForm", new CategoryFormViewModel());
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Categories/Create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateCategory(CategoryFormViewModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.Name) && await _context.Categories.AnyAsync(category => EF.Functions.ILike(category.Name, model.Name.Trim())))
@@ -197,7 +285,7 @@ public class AdminController : Controller
         return View("CategoryForm", model);
     }
 
-    [HttpGet]
+    [HttpGet("/Admin/Categories/Edit/{id:int}")]
     public async Task<IActionResult> EditCategory(int id)
     {
         var category = await _context.Categories.FindAsync(id);
@@ -205,7 +293,7 @@ public class AdminController : Controller
         return View("CategoryForm", new CategoryFormViewModel { Id = category.Id, Name = category.Name, Description = category.Description, ImageUrl = category.ImageUrl, IsActive = category.IsActive });
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Categories/Edit/{id:int}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> EditCategory(int id, CategoryFormViewModel model)
     {
         if (id != model.Id) return BadRequest();
@@ -223,7 +311,7 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Categories));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Categories/Toggle/{id:int}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleCategory(int id)
     {
         var category = await _context.Categories.FindAsync(id);
@@ -234,13 +322,13 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Categories));
     }
 
-    [HttpGet]
+    [HttpGet("/Admin/Products/Create")]
     public async Task<IActionResult> CreateProduct()
     {
         return View("ProductForm", await BuildProductFormAsync(new ProductFormViewModel(), includeInactiveCategories: false));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Products/Create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateProduct(ProductFormViewModel model)
     {
         if (!await _context.Categories.AnyAsync(c => c.Id == model.CategoryId && c.IsActive))
@@ -259,7 +347,7 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Products));
     }
 
-    [HttpGet]
+    [HttpGet("/Admin/Products/Edit/{id:int}")]
     public async Task<IActionResult> EditProduct(int id)
     {
         var product = await _context.Products.FindAsync(id);
@@ -272,7 +360,7 @@ public class AdminController : Controller
         return View("ProductForm", await BuildProductFormAsync(model, includeInactiveCategories: true));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Products/Edit/{id:int}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> EditProduct(int id, ProductFormViewModel model)
     {
         if (id != model.Id) return BadRequest();
@@ -297,7 +385,7 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Products));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost("/Admin/Products/Toggle/{id:int}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleProduct(int id)
     {
         var product = await _context.Products.FindAsync(id);

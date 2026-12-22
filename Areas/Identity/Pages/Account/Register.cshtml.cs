@@ -107,13 +107,14 @@ namespace StyleStore.Areas.Identity.Pages.Account
 
         public async Task OnGetAsync(string returnUrl = null)
         {
-            ReturnUrl = returnUrl;
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
+            if (!Url.IsLocalUrl(returnUrl)) returnUrl = Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
             if (ModelState.IsValid)
             {
@@ -163,7 +164,9 @@ namespace StyleStore.Areas.Identity.Pages.Account
                     else
                     {
                         await _signInManager.SignInAsync(user, isPersistent: false);
-                        return LocalRedirect(returnUrl);
+                        return IsQuickCheckoutReturnUrl(returnUrl)
+                            ? LocalRedirect(returnUrl)
+                            : LocalRedirect("/Customer/Index");
                     }
                 }
                 foreach (var error in result.Errors)
@@ -174,6 +177,12 @@ namespace StyleStore.Areas.Identity.Pages.Account
 
             // If we got this far, something failed, redisplay form
             return Page();
+        }
+
+        private static bool IsQuickCheckoutReturnUrl(string returnUrl)
+        {
+            var path = returnUrl.Split('?', 2)[0];
+            return string.Equals(path, "/Checkout/Quick", StringComparison.OrdinalIgnoreCase);
         }
 
         private ApplicationUser CreateUser()

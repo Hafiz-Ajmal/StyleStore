@@ -46,27 +46,24 @@
                 </span>
             </div>
 
-            <button type="button"
-                    class="btn btn-dark detailbtn mt-3"
-                    data-product-id="@Model.Id">
+            <a asp-controller="Product" asp-action="Detail" asp-route-id="@Model.Id"
+               class="btn btn-dark mt-3">
                 View Details
-            </button>
-
-            <hr />
-
-            <form asp-controller="Cart"
-                  asp-action="Add"
-                  method="post">
-
-                <input type="hidden"
-                       name="productId"
-                       value="@Model.Id" />
-
-                <button type="submit" class="btn btn-dark" disabled="@(Model.StockQuantity <= 0)">
-                    Add to Cart
-                </button>
-
-            </form>
+            </a>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <form asp-controller="Cart" asp-action="Add" method="post" class="m-0">
+                    <input type="hidden" name="productId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-outline-dark" disabled="@(Model.StockQuantity <= 0)">Add to Cart</button>
+                </form>
+                @if (Model.StockQuantity > 0)
+                {
+                    <a href="/Checkout/Quick?productId=@Model.Id" class="btn btn-dark">Order Now</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-dark" disabled>Out of stock</button>
+                }
+            </div>
 
         </div>
     </article>

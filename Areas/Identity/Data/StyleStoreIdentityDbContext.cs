@@ -14,6 +14,7 @@ public class StyleStoreIdentityDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<StoreOrder> Orders { get; set; } = null!;
     public DbSet<StoreOrderLine> OrderLines { get; set; } = null!;
     public DbSet<ContactMessage> ContactMessages { get; set; } = null!;
+    public DbSet<AdminNotification> AdminNotifications { get; set; } = null!;
     public StyleStoreIdentityDbContext(DbContextOptions<StyleStoreIdentityDbContext> options)
         : base(options)
     {
@@ -47,6 +48,13 @@ public class StyleStoreIdentityDbContext : IdentityDbContext<ApplicationUser>
             .HasForeignKey(line => line.ProductId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<StoreOrder>().HasIndex(order => new { order.UserId, order.CreatedAtUtc });
+        builder.Entity<AdminNotification>()
+            .HasOne(notification => notification.Order)
+            .WithMany()
+            .HasForeignKey(notification => notification.OrderId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<AdminNotification>().HasIndex(notification => notification.OrderId).IsUnique();
+        builder.Entity<AdminNotification>().HasIndex(notification => new { notification.IsRead, notification.CreatedAtUtc });
 
         builder.Entity<UserCartItem>()
             .HasOne(x => x.Product)

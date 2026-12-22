@@ -80,46 +80,4 @@
 
         </div>
 
-        <!-- PRODUCT DETAILS -->
-        <div id="detailsScreen" style="display:none;">
-
-            <button type="button"
-                    id="backButton"
-                    class="btn btn-outline-secondary mb-4">
-                ← Back to Products
-            </button>
-
-            <div class="card border-0 shadow-sm p-3 p-md-4">
-
-                <div class="row g-4 align-items-center">
-
-                    <div class="col-md-6">
-                        <img id="detailImage"
-                             class="details-image"
-                             alt="Product image">
-                    </div>
-
-                    <div class="col-md-6">
-
-                        <span id="detailCategory" class="category-label"></span>
-
-                        <h1 id="detailName" class="fw-bold mt-3"></h1>
-
-                        <p id="detailDescription" class="text-secondary mt-3"></p>
-
-                        <h3 id="detailPrice" class="fw-bold mt-4"></h3>
-                        <p id="detailStock" class="text-muted"></p>
-                        <form id="detailAddForm" asp-controller="Cart" asp-action="Add" method="post" class="mt-3">
-                            <input id="detailProductId" type="hidden" name="productId" />
-                            <button id="detailAddButton" type="submit" class="btn btn-dark">Add to cart</button>
-                        </form>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
     </main>

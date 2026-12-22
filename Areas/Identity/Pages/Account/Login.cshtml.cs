@@ -21,11 +21,13 @@ namespace StyleStore.Areas.Identity.Pages.Account
     public class LoginModel : PageModel
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly ILogger<LoginModel> _logger;
 
-        public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger)
+        public LoginModel(SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager, ILogger<LoginModel> logger)
         {
             _signInManager = signInManager;
+            _userManager = userManager;
             _logger = logger;
         }
 
@@ -97,11 +99,12 @@ namespace StyleStore.Areas.Identity.Pages.Account
             }
 
             returnUrl ??= Url.Content("~/");
+            if (!Url.IsLocalUrl(returnUrl)) returnUrl = Url.Content("~/");
 
             // If already logged in, redirect instead of showing Login page.
             if (_signInManager.IsSignedIn(User))
             {
-                return LocalRedirect(returnUrl);
+                return await RedirectSignedInUserAsync();
             }
 
             await HttpContext.SignOutAsync(
@@ -120,6 +123,7 @@ namespace StyleStore.Areas.Identity.Pages.Account
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
+            if (!Url.IsLocalUrl(returnUrl)) returnUrl = Url.Content("~/");
 
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
 
@@ -131,7 +135,21 @@ namespace StyleStore.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User logged in.");
-                    return LocalRedirect(returnUrl);
+                    var user = await _userManager.FindByEmailAsync(Input.Email);
+                    if (user != null && await _userManager.IsInRoleAsync(user, "Admin"))
+                    {
+                        var claims = await _userManager.GetClaimsAsync(user);
+                        if (claims.Any(claim => claim.Type == "Permission" && claim.Value == "ManageAdminPortal"))
+                            return LocalRedirect("/Admin");
+
+                        return RedirectToPage("./AccessDenied");
+                    }
+
+                    // Customer accounts always return to the storefront. Any later local redirect
+                    // is intentionally ignored so account role determines the landing area.
+                    return IsQuickCheckoutReturnUrl(returnUrl)
+                        ? LocalRedirect(returnUrl)
+                        : LocalRedirect("/Customer/Index");
                 }
                 if (result.RequiresTwoFactor)
                 {
@@ -151,6 +169,26 @@ namespace StyleStore.Areas.Identity.Pages.Account
 
             // If we got this far, something failed, redisplay form
             return Page();
+        }
+
+        private async Task<IActionResult> RedirectSignedInUserAsync()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user != null && await _userManager.IsInRoleAsync(user, "Admin"))
+            {
+                var claims = await _userManager.GetClaimsAsync(user);
+                return claims.Any(claim => claim.Type == "Permission" && claim.Value == "ManageAdminPortal")
+                    ? LocalRedirect("/Admin")
+                    : RedirectToPage("./AccessDenied");
+            }
+
+            return LocalRedirect("/Customer/Index");
+        }
+
+        private static bool IsQuickCheckoutReturnUrl(string returnUrl)
+        {
+            var path = returnUrl.Split('?', 2)[0];
+            return string.Equals(path, "/Checkout/Quick", StringComparison.OrdinalIgnoreCase);
         }
     }
 }
